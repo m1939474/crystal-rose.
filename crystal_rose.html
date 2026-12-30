@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crystal Rose</title>
+<style>
+html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
+canvas{display:block;width:100vw;height:100vh}
+</style>
+</head>
+<body>
+<canvas id="art"></canvas>
+<script>
+const c=document.getElementById('art'),ctx=c.getContext('2d');
+let W,H,scale;
+function resize(){W=c.width=innerWidth*devicePixelRatio;H=c.height=innerHeight*devicePixelRatio;scale=Math.min(W/512,H/910);draw()}
+function glow(x,y,r,color){let g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function heartPath(x,y,s){ctx.beginPath();ctx.moveTo(x,y+s*.30);ctx.bezierCurveTo(x-s*.95,y-s*.25,x-s*.52,y-s*.95,x,y-s*.48);ctx.bezierCurveTo(x+s*.52,y-s*.95,x+s*.95,y-s*.25,x,y+s*.30);ctx.closePath()}
+function star(x,y,r){glow(x,y,r*2,'rgba(255,110,170,.22)');ctx.strokeStyle='rgba(255,235,248,.9)';ctx.lineWidth=Math.max(1,r*.07);ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x+r,y);ctx.moveTo(x,y-r);ctx.lineTo(x,y+r);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,Math.max(1,r*.09),0,Math.PI*2);ctx.fill()}
+function petal(x,y,rx,ry,a,col){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(-rx*.9,-ry*.25,-rx*.75,-ry,-rx*.12,-ry);ctx.bezierCurveTo(rx*.7,-ry,rx*.9,-ry*.2,0,0);ctx.fill();ctx.strokeStyle='rgba(255,225,240,.42)';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(0,-3);ctx.quadraticCurveTo(rx*.12,-ry*.45,0,-ry*.88);ctx.stroke();ctx.restore()}
+function draw(){
+ if(!W)return;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+ ctx.setTransform(scale,0,0,scale,(W-512*scale)/2,(H-910*scale)/2);
+ // soft atmospheric haze
+ glow(255,390,260,'rgba(115,55,105,.16)');glow(255,470,180,'rgba(100,85,145,.10)');
+ // floating sparkles
+ for(let i=0;i<46;i++){let a=i*2.399,rr=65+(i%9)*25;star(255+Math.cos(a)*rr,365+Math.sin(a)*rr*1.35,3+(i%4)*2)}
+ [[373,70,23],[45,320,25],[470,396,26],[178,506,19],[63,241,16],[378,626,17],[130,604,12],[160,27,12],[397,330,10],[452,176,9],[92,742,13],[420,780,15]].forEach(v=>star(v[0],v[1],v[2]));
+ // crystal heart, faceted polygon
+ const hx=266,hy=168,hs=11.2;
+ heartPath(hx,hy,hs);let hg=ctx.createLinearGradient(200,90,330,270);hg.addColorStop(0,'rgba(238,230,255,.36)');hg.addColorStop(.5,'rgba(150,170,220,.14)');hg.addColorStop(1,'rgba(255,190,220,.27)');ctx.fillStyle=hg;ctx.fill();ctx.strokeStyle='rgba(245,225,255,.75)';ctx.lineWidth=1.5;ctx.stroke();
+ const pts=[];for(let i=0;i<16;i++){let a=i*Math.PI*2/16;pts.push([hx+Math.cos(a)*105,hy+Math.sin(a)*83])}
+ for(let i=0;i<pts.length;i++){let p=pts[i],q=pts[(i+1)%pts.length];ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(...p);ctx.lineTo(...q);ctx.closePath();ctx.fillStyle=`rgba(${175+i%3*20},${185+i%4*12},${235+i%2*15},${.06+(i%4)*.025})`;ctx.fill();ctx.strokeStyle='rgba(235,225,255,.24)';ctx.stroke()}
+ // stem and leaves behind rose
+ ctx.lineCap='round';ctx.strokeStyle='#9a718c';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(236,912);ctx.bezierCurveTo(270,760,245,560,242,366);ctx.stroke();
+ function leaf(x,y,dir){ctx.save();ctx.translate(x,y);ctx.rotate(dir);ctx.fillStyle='#537c72';ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(48,-45,66,-8);ctx.quadraticCurveTo(38,22,0,0);ctx.fill();ctx.strokeStyle='#c0a0b8';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(58,-8);ctx.stroke();ctx.restore()}
+ leaf(260,640,-.5);leaf(265,550,2.7);leaf(268,700,-.35);leaf(260,760,2.8);
+ // rose glow and layered petals
+ glow(246,300,115,'rgba(255,80,140,.28)');
+ for(let layer=5;layer>=0;layer--){let n=[2,3,3,4,4,5][layer],rad=18+layer*10;for(let i=0;i<n;i++){let a=(i/n)*Math.PI*2+layer*.55;let x=246+Math.cos(a)*rad*.62,y=300+Math.sin(a)*rad*.38;let colors=['#e45b83','#f17b9f','#ff9db8','#f66b91','#ffb4c7'];petal(x,y,28+layer*8,46+layer*5,a,colors[(i+layer)%colors.length])}}
+ for(let i=0;i<6;i++)petal(246+Math.cos(i)*8,302+Math.sin(i)*7,18,28,i*1.05,'#b92f61');
+ // luminous crystal ribbon arcs around the flower
+ ctx.lineWidth=2;ctx.strokeStyle='rgba(255,220,240,.7)';
+ [[214,912,224,868,254,828,296,794,324,746,308,690,254,640,202,590,176,540,188,484,218,430,240,372],
+ [298,742,338,704,364,650,368,596,350,536,322,474,284,418,244,370]].forEach(a=>{ctx.beginPath();ctx.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)ctx.lineTo(a[i],a[i+1]);ctx.stroke()});
+ // tiny particles and signature
+ for(let i=0;i<90;i++){let t=(i/90)*Math.PI*2;let x=254+Math.sin(t*3)*30+(i%7)*5,y=430+(i*17)%260;ctx.fillStyle='rgba(255,145,190,.45)';ctx.fillRect(x,y,1.5,1.5)}
+ ctx.font='12px monospace';ctx.fillStyle='#e1e1e6';ctx.fillText('diamondart.dev',18,875);ctx.fillStyle='#8e7080';ctx.fillText('facets 126   stars 12',18,891);ctx.fillText('crystal rose',18,906);
+}
+addEventListener('resize',resize);resize();
+</script>
+</body></html>
